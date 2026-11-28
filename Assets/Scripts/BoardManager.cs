@@ -78,8 +78,10 @@ public class BoardManager : MonoBehaviour
         if (currentField >= numberOfFields)
         {
             var pos = Levels.startPositions[level];    // Preuzmi startnu poziciju žabe
-            frog.Spawn(this, new Vector2Int(pos.x, pos.y));    // Pozicioniraj žabu na datu poziciju
+            var frogPosition = new Vector2Int(pos.x, pos.y);    // Zapamti poziciju žabe
+            frog.Spawn(this, frogPosition);    // Pozicioniraj žabu na datu poziciju
             frog.gameObject.SetActive(true);    // Prikaži žabu
+            ShowAvailableFields(frogPosition, true);    // Označi polja na koje je moguće skočiti
             initialized = true;    // Inicijalizacija je završena
             return;    // Ne nastavljaj dalje
         }
@@ -89,5 +91,24 @@ public class BoardManager : MonoBehaviour
 
         time -= displayDelay;    // Umanji proteklo vrijeme za sljedeće polje
         currentField++;    // Pređi na sljedeće polje
+    }
+
+    void ShowAvailableFields(Vector2Int frogPosition, bool available)    // Metoda koja označava polja na koja je moguće skočiti
+    {
+        for (int y = 0; y < height; y++)    // Prolazak kroz sve vrste
+        {
+            for (int x = 0; x < height; x++)    // Prolazak kroz sve kolone
+            {
+                if (!iceFields[x, y].IsVisible())    // Ako polje nije vidljivo ignoriši ga
+                {
+                    continue;
+                }
+
+                int dx = Mathf.Abs(frogPosition.x - x);    // Odredi rastojanje polja po x-osi
+                int dy = Mathf.Abs(frogPosition.y - y);    // Odredi rastojanje polja po y-osi
+
+                iceFields[x, y].SetAvailable(available && dx * dy == 2);    // Označi polja u zavisnosti od toga da li predstavljaju "konjićev skok"
+            }
+        }
     }
 }
