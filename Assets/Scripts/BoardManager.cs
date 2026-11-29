@@ -9,25 +9,71 @@ public class BoardManager : MonoBehaviour
     public FrogController frog;    // Referenca ka FrogController skripti
     public GameObject icePrefab;    // Referenca ka prefabu leda
     public float displayDelay = 0.1f;    // Vrijeme između pojavljivanja dva ledena polja
+	public float jumpDuration = 0.5f;    // Trajanje skoka
 
     private Tilemap tilemap;    // Referenca ka tilemapi
     private Grid grid;    // Referenca ka gridu tilemape
 
     private int level = 0;    // Broj trenutnog nivoa
     private IceController[,] iceFields;    // Reference ka kontrolerima svakog polja leda na tabli
+    private Vector2Int frogPosition;    // Polje na kom žaba trenutno stoji
 
-    private bool initialized = false;    // Da li je završena inicijalizacija
+    private bool initialized = true;    // Da li je završena inicijalizacija
     private float time = 0f;    // Proteklo vrijeme
     private int numberOfFields;    // Ukupan broj polja
     private int currentField = 0;    // Redni broj polja koje se trenutno prikazuje
     private int[] fieldOrder;    // Redosljed pojavljivanja polja
+
+    private bool jumping = false;    // Da li je skok u toku?
+    private Vector2 jumpStart;    // Početna pozicija skoka
+    private Vector2 jumpEnd;    // Krajnja pozicija skoka
+
+    public bool AcceptClicks()    // Metoda koja vraća da li se prihvataju klikovi
+    {
+        return initialized && !jumping;
+    }
 
     public Vector3 CellToWorld(Vector2Int cellIndex)    // Metoda koja vraća poziciju sredine polja na osnovu broja njegove vrste i kolone
     {
         return grid.GetCellCenterWorld((Vector3Int)cellIndex);
     }
 
-    void Start()
+    public float GetCellSize()    // Metoda koja vraća širinu ćelije
+    {
+        return grid.cellSize.x;    // rati širinu ćelije
+    }
+
+    public bool IsCellAvailable(int x, int y)    // Metoda koja vraća da li je polje slobodno za skok na njega
+    {
+        return x >= 0 && y >= 0 && x < width && y < height && iceFields[x, y].IsAvailable();
+    }
+
+    public void JumpTo(int x, int y)  // Metoda koja inicira skok na dato polje
+    {
+        if (x > frogPosition.x)    // Ako se skače nadesno
+        {
+            frog.gameObject.transform.rotation = Quaternion.Euler(0f, 180f, 0f);    // Zarotiraj žabu za 180 stepeni oko y-ose
+        }
+        else
+        {
+            frog.gameObject.transform.rotation = Quaternion.identity;    // Vrati žabu u originalni položaj
+        }
+
+        ShowAvailableFields(frogPosition, false);    // Označi polja na koje je moguće skočiti
+        iceFields[frogPosition.x, frogPosition.y].Hide();    // Sakrij polje na kome je bila žaba
+
+        frogPosition = new Vector2Int(x, y);    // Zapamti novu poziciju žabe
+        frog.JumpAnimation();    // Prikaži animaciju skoka
+
+
+        jumpStart = frog.gameObject.transform.position;    // Zapamti sa koje koordinate se skače
+        jumpEnd = CellToWorld(new Vector2Int(x, y));    // Koordinata doskoka
+
+        time = 0f;    // Inicijaliyuj vrijeme
+        jumping = true;    // Označi početak skoka
+    }
+
+    void Awake()
     {
         tilemap = GetComponentInChildren<Tilemap>();    // Preuzimanje Tilemap komponente iz "djeteta" komponente
         grid = GetComponent<Grid>();    // Preuzimanje Grid komponente
@@ -41,6 +87,19 @@ public class BoardManager : MonoBehaviour
                 tilemap.SetTile(new Vector3Int(x, y, 0), waterTile);    // Dodijeli sprajt vode polju na koordinati (x, y)
                 GameObject ice = Instantiate(icePrefab, CellToWorld(new Vector2Int(x, y)), Quaternion.identity);    // Kreiranje nove instance leda na osnovu prefaba
                 iceFields[x, y] = ice.GetComponent<IceController>();    // Preuzmi referencu ka controller skripti datog polja
+            }
+        }
+    }
+
+    public int Init(int levelNumber)    // Inicijalizacija nivoa
+    {
+        level = levelNumber;    // Zapamti trenutni broj nivoa
+
+        for (int y = 0; y < height; y++)    // Prolazak kroz sve vrste
+        {
+            for (int x = 0; x < height; x++)    // Prolazak kroz sve kolona
+            {
+                iceFields[x, y].Hide();    // Sakrij polje
             }
         }
 
@@ -60,10 +119,33 @@ public class BoardManager : MonoBehaviour
                 (fieldOrder[i], fieldOrder[j]) = (fieldOrder[j], fieldOrder[i]);
             }
         }
+
+        time = 0f;    // Resetuj tajmer
+        initialized = false;    // Zahtijevaj inicijalizaciju
+
+        return numberOfFields;    // Vrati broj raspoloživih polja
     }
 
     void Update()
     {
+        if (jumping) {    // Da li je skok u toku?
+            time += Time.deltaTime;    // Uvećaj tajmer za proteklo vrijeme
+            if (time >= jumpDuration)    // Da li je isteklo zadato vrijeme skoka
+            {
+                frog.gameObject.transform.position = jumpEnd;    // Pozicioniraj žabu na ciljnu koordinatu
+                ShowAvailableFields(frogPosition, true);    // Prikaži raspoloživa polja
+                jumping = false;    // Proglasi skakanje završenim
+                return;    // Ne nastavljaj dalje
+            }
+
+            var pos = new Vector2(    // Izračunaj novu poziciju žabe
+  			  jumpStart.x + (jumpEnd.x - jumpStart.x) * time / jumpDuration,
+  			  jumpStart.y + (jumpEnd.y - jumpStart.y) * time / jumpDuration * (1f + Mathf.Sign(jumpEnd.y - jumpStart.y) * Mathf.Sin(time / jumpDuration * Mathf.PI)));
+
+            frog.gameObject.transform.position = pos;    // Pomjeri žabu na novu poziciju
+            return;    // Ne nastavljaj dalje
+        }
+
         if (initialized)    // Ako je inicijalizacija završena ne nastavljaj dalje
         {
             return;
@@ -78,7 +160,7 @@ public class BoardManager : MonoBehaviour
         if (currentField >= numberOfFields)
         {
             var pos = Levels.startPositions[level];    // Preuzmi startnu poziciju žabe
-            var frogPosition = new Vector2Int(pos.x, pos.y);    // Zapamti poziciju žabe
+            frogPosition = new Vector2Int(pos.x, pos.y);    // Zapamti poziciju žabe
             frog.Spawn(this, frogPosition);    // Pozicioniraj žabu na datu poziciju
             frog.gameObject.SetActive(true);    // Prikaži žabu
             ShowAvailableFields(frogPosition, true);    // Označi polja na koje je moguće skočiti
