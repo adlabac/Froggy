@@ -8,6 +8,7 @@ public class BoardManager : MonoBehaviour
     public AnimatedTile waterTile;    // Referenca ka animiranom sprajtu vode
     public FrogController frog;    // Referenca ka FrogController skripti
     public GameObject icePrefab;    // Referenca ka prefabu leda
+    public GameObject stars;    // Referenca ka objektu sa česticama zvijezda
     public float displayDelay = 0.1f;    // Vrijeme između pojavljivanja dva ledena polja
 	public float jumpDuration = 0.5f;    // Trajanje skoka
 
@@ -21,6 +22,7 @@ public class BoardManager : MonoBehaviour
     private bool initialized = true;    // Da li je završena inicijalizacija
     private float time = 0f;    // Proteklo vrijeme
     private int numberOfFields;    // Ukupan broj polja
+    private int remainingFields;    // Preostali broj polja
     private int currentField = 0;    // Redni broj polja koje se trenutno prikazuje
     private int[] fieldOrder;    // Redosljed pojavljivanja polja
 
@@ -50,6 +52,8 @@ public class BoardManager : MonoBehaviour
 
     public void JumpTo(int x, int y)  // Metoda koja inicira skok na dato polje
     {
+        remainingFields--;    // Umanji broj preostalih polja
+
         if (x > frogPosition.x)    // Ako se skače nadesno
         {
             frog.gameObject.transform.rotation = Quaternion.Euler(0f, 180f, 0f);    // Zarotiraj žabu za 180 stepeni oko y-ose
@@ -104,6 +108,7 @@ public class BoardManager : MonoBehaviour
         }
 
         numberOfFields = Levels.icePositions[level].Length;
+        remainingFields = numberOfFields - 1;    // Broj preostalih polja je jednak broju polja umanjenim za 1
 
         fieldOrder = new int[numberOfFields];    // Inicijalizuj niz redosljeda prikazivanja polja
         for (int i = 0; i < numberOfFields; i++)    // Kreiraj rastući niz vrijednosti od 0 do broj polja - 1
@@ -190,6 +195,16 @@ public class BoardManager : MonoBehaviour
                 int dy = Mathf.Abs(frogPosition.y - y);    // Odredi rastojanje polja po y-osi
 
                 iceFields[x, y].SetAvailable(available && dx * dy == 2);    // Označi polja u zavisnosti od toga da li predstavljaju "konjićev skok"
+
+                if (remainingFields == 1 && iceFields[x, y].IsAvailable())    // Ako je preostalo samo jedno polje
+                {
+                    stars.transform.position = CellToWorld(new Vector2Int(x, y));    // Postavi zvijezde na dato polje
+                    stars.SetActive(true);    // Aktiviraj čestice zvijezda
+                }
+                else if (remainingFields == 0)    // Ako više nema preostalih polja
+                {
+                    stars.SetActive(false);    // Deaktiviraj čestice zvijezda
+                }
             }
         }
     }
