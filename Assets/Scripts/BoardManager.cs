@@ -63,7 +63,7 @@ public class BoardManager : MonoBehaviour
         iceFields[frogPosition.x, frogPosition.y].Hide();    // Sakrij polje na kome je bila žaba
 
         frogPosition = new Vector2Int(x, y);    // Zapamti novu poziciju žabe
-        frog.JumpAnimation();    // Prikaži animaciju skoka
+        frog.Jump();    // Animacija i zvuk skoka
 
 
         jumpStart = frog.gameObject.transform.position;    // Zapamti sa koje koordinate se skače
