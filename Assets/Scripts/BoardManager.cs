@@ -138,8 +138,18 @@ public class BoardManager : MonoBehaviour
             if (time >= jumpDuration)    // Da li je isteklo zadato vrijeme skoka
             {
                 frog.gameObject.transform.position = jumpEnd;    // Pozicioniraj žabu na ciljnu koordinatu
-                ShowAvailableFields(frogPosition, true);    // Prikaži raspoloživa polja
+                var available = ShowAvailableFields(frogPosition, true);    // Prikaži raspoloživa polja
                 jumping = false;    // Proglasi skakanje završenim
+
+                if (remainingFields == 0)    // Ako nije preostalo nijedno polje
+                {
+                    GameManager.Instance.LevelEnded(true);    // Signaliziraj uspješan zavrpšetak
+                }
+                else if (available == 0)    // U suprotnom, ako nema raspoloživih polja
+                {
+                    GameManager.Instance.LevelEnded(false);    // Signaliziraj neuspješan zavrpšetak
+                }
+
                 return;    // Ne nastavljaj dalje
             }
 
@@ -180,8 +190,10 @@ public class BoardManager : MonoBehaviour
         currentField++;    // Pređi na sljedeće polje
     }
 
-    void ShowAvailableFields(Vector2Int frogPosition, bool available)    // Metoda koja označava polja na koja je moguće skočiti
+    int ShowAvailableFields(Vector2Int frogPosition, bool available)    // Metoda koja označava i prebrojava polja na koja je moguće skočiti
     {
+        int marked = 0;    // Broj raspoloživih polja
+
         for (int y = 0; y < height; y++)    // Prolazak kroz sve vrste
         {
             for (int x = 0; x < height; x++)    // Prolazak kroz sve kolone
@@ -196,16 +208,24 @@ public class BoardManager : MonoBehaviour
 
                 iceFields[x, y].SetAvailable(available && dx * dy == 2);    // Označi polja u zavisnosti od toga da li predstavljaju "konjićev skok"
 
-                if (remainingFields == 1 && iceFields[x, y].IsAvailable())    // Ako je preostalo samo jedno polje
+                if (iceFields[x, y].IsAvailable())    // Ako je polje raspoloživo
                 {
-                    stars.transform.position = CellToWorld(new Vector2Int(x, y));    // Postavi zvijezde na dato polje
-                    stars.SetActive(true);    // Aktiviraj čestice zvijezda
+                    marked++;    // Uvećaj broj raspoloživih polja
+
+                    if (remainingFields == 1)    // Ako je preostalo samo jedno polje
+                    {
+                        stars.transform.position = CellToWorld(new Vector2Int(x, y));    // Postavi zvijezde na dato polje
+                        stars.SetActive(true);    // Aktiviraj čestice zvijezda
+                    }
                 }
-                else if (remainingFields == 0)    // Ako više nema preostalih polja
+
+                if (remainingFields == 0)    // Ako više nema preostalih polja
                 {
                     stars.SetActive(false);    // Deaktiviraj čestice zvijezda
                 }
             }
         }
+
+        return marked;    // Vrati broj raspoloživih polja
     }
 }
