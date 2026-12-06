@@ -15,7 +15,8 @@ public class GameManager : MonoBehaviour
     private int remainingFields;    // Broj preostalih polja
     private float cellSize;    // Veličina ćelije
     private bool solved;
-    private GameObject gameOverScreen;
+    private GameObject gameOverScreen;    // Referenca ka Game Over ekranu
+    private GameObject levelSelectionScreen;    // Referenca ka Level Selection ekranu
 
     public void LevelEnded(bool successfull)    // Metoda kojom se signaizira kraj nivoa
     {
@@ -36,6 +37,19 @@ public class GameManager : MonoBehaviour
         gameOverScreen.SetActive(false);    // Sakrij Game Over UI
     }
 
+    public void SelectLevel(int levelNumber)
+    {
+        level = levelNumber - 1;    // Umanji broj za 1 (zero based)
+        remainingFields = board.Init(level);    // Inicijalizuj nivo
+        levelSelectionScreen.SetActive(false);    // Sakrij UI za izbor nivoa
+    }
+
+    public void ShowLevelSelection()
+    {
+        gameOverScreen.SetActive(false);    // Sakrij Game Over UI
+        levelSelectionScreen.SetActive(true);    // Prikazi Level Selection UI
+    }
+
     void Awake()
     {
         // Singleton pattern GameManager skripte
@@ -53,7 +67,10 @@ public class GameManager : MonoBehaviour
         remainingFields = board.Init(level);    // Inicijalizuj nivo
 
         gameOverScreen = uiCanvas.transform.Find("GameOverScreen").gameObject;    // Prona]i Game Over UI
+        levelSelectionScreen = uiCanvas.transform.Find("LevelSelectionScreen").gameObject;    // Pronađi Level Selection UI
+
         gameOverScreen.SetActive(false);    // Sakrij GameOver UI
+        levelSelectionScreen.SetActive(false);    // Sakrij Level Selection UI
     }
 
     void Update()
