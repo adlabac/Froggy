@@ -1,9 +1,18 @@
 public static class Levels
 {
-    public static readonly (int x, int y)[][] icePositions =    // Koordinate svih ledenih polja na počecima nivoa
+    public static readonly string[,] fields =
     {
-        new [] {(4, 2), (1, 3), (2, 1), (2, 3), (2, 5), (3, 3), (3, 5), (4, 1), (4, 4), (5, 2), (5, 4), (6, 2)}
+        {
+            "..........",
+            "..........",
+            "..........",
+            "..........",
+            "..II......",
+            "....II....",
+            ".III......",
+            "....FII...",
+            "..I.I.....",
+            ".........."
+        }
     };
-
-	public static readonly (int x, int y)[] startPositions = {(4, 2)};    // Početne koordinate žabe na nivoima
 }

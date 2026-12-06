@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using System.Collections.Generic;
 
 public class BoardManager : MonoBehaviour
 {
@@ -24,6 +25,7 @@ public class BoardManager : MonoBehaviour
     private int numberOfFields;    // Ukupan broj polja
     private int remainingFields;    // Preostali broj polja
     private int currentField = 0;    // Redni broj polja koje se trenutno prikazuje
+    List<Vector2Int> icePositions;    // Pozicije ledenih polja
     private int[] fieldOrder;    // Redosljed pojavljivanja polja
 
     private bool jumping = false;    // Da li je skok u toku?
@@ -109,7 +111,8 @@ public class BoardManager : MonoBehaviour
             }
         }
 
-        numberOfFields = Levels.icePositions[level].Length;
+        GetLevelData(level);
+
         remainingFields = numberOfFields - 1;    // Broj preostalih polja je jednak broju polja umanjenim za 1
 
         fieldOrder = new int[numberOfFields];    // Inicijalizuj niz redosljeda prikazivanja polja
@@ -177,8 +180,6 @@ public class BoardManager : MonoBehaviour
 
         if (currentField >= numberOfFields)
         {
-            var pos = Levels.startPositions[level];    // Preuzmi startnu poziciju žabe
-            frogPosition = new Vector2Int(pos.x, pos.y);    // Zapamti poziciju žabe
             frog.Spawn(this, frogPosition);    // Pozicioniraj žabu na datu poziciju
             frog.gameObject.SetActive(true);    // Prikaži žabu
             ShowAvailableFields(frogPosition, true);    // Označi polja na koje je moguće skočiti
@@ -186,7 +187,7 @@ public class BoardManager : MonoBehaviour
             return;    // Ne nastavljaj dalje
         }
 
-        var position = Levels.icePositions[level][fieldOrder[currentField]];    // Preuzmi poziciju tekućeg polja po slučajnom redosljedu
+        var position = icePositions[fieldOrder[currentField]];    // Preuzmi poziciju tekućeg polja po slučajnom redosljedu
         iceFields[position.x, position.y].Show();    // Prikaži polje na datoj poziciji
 
         time -= displayDelay;    // Umanji proteklo vrijeme za sljedeće polje
@@ -230,5 +231,31 @@ public class BoardManager : MonoBehaviour
         }
 
         return marked;    // Vrati broj raspoloživih polja
+    }
+
+    void GetLevelData(int level)
+    {
+        numberOfFields = 0;
+        icePositions = new List<Vector2Int>();
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                var f = Levels.fields[level, height - 1 - y][x];
+                if (f == '.')
+                {
+                    continue;
+                }
+
+                if (f == 'F')
+                {
+                    frogPosition = new Vector2Int(x, y);
+                }
+
+                numberOfFields++;
+                icePositions.Add(new Vector2Int(x, y));
+            }
+        }
     }
 }
