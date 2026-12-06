@@ -12,6 +12,7 @@ public class GameManager : MonoBehaviour
 
     private int level = 0;    // Tekući nivo
     private int numberOfLevels;    // Broj nivoa
+    private int levelReached;    // Maksimalno dosegnuti nivo
     private int remainingFields;    // Broj preostalih polja
     private float cellSize;    // Veličina ćelije
     private bool solved;
@@ -25,6 +26,13 @@ public class GameManager : MonoBehaviour
         gameOverScreen.transform.Find("DialogBox/ButtonPlay").GetComponent<Button>().interactable = !successfull || level < numberOfLevels - 1;    // Isključi dugme ako nema više nivoa
         gameOverScreen.transform.Find("DialogBox/ButtonPlay/Text").GetComponent<TMP_Text>().text = successfull ? "Next level" : "Restart level";    // Ispiši odgovarajući naslov dugmeta
         gameOverScreen.SetActive(true);    // Prikaži Game Over UI
+
+        if (successfull && level >= levelReached)    // Da li je uspješno doesgnut novi nivo
+        {
+            levelReached = level + 1;    // Postavi maksimalno dosegnuti nivo
+            PlayerPrefs.SetInt("Level",  levelReached);    // Sačuvaj broj nivoa
+            EnableLevelButtons(level);    // Podesi dostupnost dugmadi za izbor nivoa
+        }
     }
 
     public void PlayButtonPressed()
@@ -64,6 +72,9 @@ public class GameManager : MonoBehaviour
         numberOfLevels = Levels.fields.GetLength(0);
 
         cellSize = board.GetCellSize();    // Zatraži veličinu ćelije
+
+        levelReached = PlayerPrefs.GetInt("Level", 0);    // Zatraži do kog nivoa je igrač do sada stigao
+        level = levelReached;    // Postavi tekući nivo
         remainingFields = board.Init(level);    // Inicijalizuj nivo
 
         gameOverScreen = uiCanvas.transform.Find("GameOverScreen").gameObject;    // Prona]i Game Over UI
@@ -71,6 +82,8 @@ public class GameManager : MonoBehaviour
 
         gameOverScreen.SetActive(false);    // Sakrij GameOver UI
         levelSelectionScreen.SetActive(false);    // Sakrij Level Selection UI
+
+        EnableLevelButtons(level);    // Podesi dostupnost dugmadi za izbor nivoa
     }
 
     void Update()
@@ -104,4 +117,13 @@ public class GameManager : MonoBehaviour
             board.JumpTo(x, y);    // Iniciraj skok na datu ćeliju
         }
     }
+
+    void EnableLevelButtons(int level)
+    {
+        for (int i = 0; i < numberOfLevels; i++)
+        {
+            levelSelectionScreen.transform.Find("DialogBox/Grid/Level " + (i + 1)).GetComponent<Button>().interactable = i <= levelReached;    // Isključi dugmad za nivoe do kojih se nije došlo
+        }
+    }
+
 }
