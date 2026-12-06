@@ -99,6 +99,8 @@ public class BoardManager : MonoBehaviour
     {
         level = levelNumber;    // Zapamti trenutni broj nivoa
 
+        frog.gameObject.SetActive(false);    // Sakrij žabu
+
         for (int y = 0; y < height; y++)    // Prolazak kroz sve vrste
         {
             for (int x = 0; x < height; x++)    // Prolazak kroz sve kolona
@@ -126,6 +128,7 @@ public class BoardManager : MonoBehaviour
         }
 
         time = 0f;    // Resetuj tajmer
+        currentField = 0;    // Resetuj početno polje
         initialized = false;    // Zahtijevaj inicijalizaciju
 
         return numberOfFields;    // Vrati broj raspoloživih polja

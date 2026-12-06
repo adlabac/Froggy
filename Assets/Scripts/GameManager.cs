@@ -1,19 +1,36 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TMPro;
 
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }    // Singleton instanca GameManager skripte
 
     public BoardManager board;
+    public GameObject uiCanvas;
 
     private int level = 0;    // Tekući nivo
     private int remainingFields;    // Broj preostalih polja
     private float cellSize;    // Veličina ćelije
+    private bool solved;
+    private GameObject gameOverScreen;
 
     public void LevelEnded(bool successfull)    // Metoda kojom se signaizira kraj nivoa
     {
-        Debug.Log("Kraj nivoa: " + successfull);    // Ispiši da li je kraj uspješan
+        solved = successfull;
+        gameOverScreen.transform.Find("DialogBox/Title").GetComponent<TMP_Text>().text = successfull ? "Great!" : "Ooops!";    // Ispiši odgovarajući naslov okvira
+        gameOverScreen.transform.Find("DialogBox/ButtonPlay/Text").GetComponent<TMP_Text>().text = successfull ? "Next level" : "Restart level";    // Ispiši odgovarajući naslov dugmeta
+        gameOverScreen.SetActive(true);    // Prikaži Game Over UI
+    }
+
+    public void PlayButtonPressed()
+    {
+        if (solved)    // Da li je nivo uspješno riješen?
+        {
+            level++;    // Sljedeći nivo
+        }
+        remainingFields = board.Init(level);    // Inicijalizuj nivo
+        gameOverScreen.SetActive(false);    // Sakrij Game Over UI
     }
 
     void Awake()
@@ -29,6 +46,9 @@ public class GameManager : MonoBehaviour
 
         cellSize = board.GetCellSize();    // Zatraži veličinu ćelije
         remainingFields = board.Init(level);    // Inicijalizuj nivo
+
+        gameOverScreen = uiCanvas.transform.Find("GameOverScreen").gameObject;    // Prona]i Game Over UI
+        gameOverScreen.SetActive(false);    // Sakrij GameOver UI
     }
 
     void Update()
