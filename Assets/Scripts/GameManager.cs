@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using TMPro;
 
 public class GameManager : MonoBehaviour
@@ -10,6 +11,7 @@ public class GameManager : MonoBehaviour
     public GameObject uiCanvas;
 
     private int level = 0;    // Tekući nivo
+    private int numberOfLevels;    // Broj nivoa
     private int remainingFields;    // Broj preostalih polja
     private float cellSize;    // Veličina ćelije
     private bool solved;
@@ -19,6 +21,7 @@ public class GameManager : MonoBehaviour
     {
         solved = successfull;
         gameOverScreen.transform.Find("DialogBox/Title").GetComponent<TMP_Text>().text = successfull ? "Great!" : "Ooops!";    // Ispiši odgovarajući naslov okvira
+        gameOverScreen.transform.Find("DialogBox/ButtonPlay").GetComponent<Button>().interactable = !successfull || level < numberOfLevels - 1;    // Isključi dugme ako nema više nivoa
         gameOverScreen.transform.Find("DialogBox/ButtonPlay/Text").GetComponent<TMP_Text>().text = successfull ? "Next level" : "Restart level";    // Ispiši odgovarajući naslov dugmeta
         gameOverScreen.SetActive(true);    // Prikaži Game Over UI
     }
@@ -43,6 +46,8 @@ public class GameManager : MonoBehaviour
         }
 
         Instance = this;    // Zapamti instancu klase
+
+        numberOfLevels = Levels.fields.GetLength(0);
 
         cellSize = board.GetCellSize();    // Zatraži veličinu ćelije
         remainingFields = board.Init(level);    // Inicijalizuj nivo
